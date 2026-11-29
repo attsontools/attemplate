@@ -73,8 +73,7 @@ fn shared_data_directory() -> Result<PathBuf, Box<dyn std::error::Error>> {
         app_data: std::env::var_os("APPDATA").map(PathBuf::from),
         xdg_data: std::env::var_os("XDG_DATA_HOME").map(PathBuf::from),
     };
-    resolve_shared_data_directory(std::env::consts::OS, &environment)
-        .map_err(|error| error.into())
+    resolve_shared_data_directory(std::env::consts::OS, &environment).map_err(|error| error.into())
 }
 
 fn service_executable(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {

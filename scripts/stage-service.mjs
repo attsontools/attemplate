@@ -3,6 +3,8 @@ import { chmodSync, copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { releaseCargoEnv } from './release-cargo-env.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const release = process.argv.includes('--release');
 const target = process.env.ATTEMPLATE_RELEASE_TARGET
@@ -12,7 +14,11 @@ const extension = target.includes('windows') ? '.exe' : '';
 const profile = release ? 'release' : 'debug';
 const cargoArgs = ['build', '--bin', 'attemplate-service', '--target', target];
 if (release) cargoArgs.push('--release');
-execFileSync('cargo', cargoArgs, { cwd: root, env: process.env, stdio: 'inherit' });
+execFileSync('cargo', cargoArgs, {
+  cwd: root,
+  env: release ? releaseCargoEnv() : process.env,
+  stdio: 'inherit'
+});
 
 const binaryDirectory = resolve(root, 'src-tauri', 'binaries');
 mkdirSync(binaryDirectory, { recursive: true });
