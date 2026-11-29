@@ -58,4 +58,17 @@ describe('standalone template host', () => {
       { method: 'template.settings.update', params: { key: 'propsCollapsed', value: '1' } }
     ]);
   });
+
+  it('settles disposal when the local service is already unavailable', async () => {
+    const host = createStandaloneHost({
+      async invoke(command) {
+        if (command === 'template_service_disconnect') throw new Error('service unavailable');
+        return null;
+      },
+      async open() { return null; },
+      convertFileSrc: (path) => path
+    });
+
+    await expect(host.dispose()).resolves.toBeUndefined();
+  });
 });

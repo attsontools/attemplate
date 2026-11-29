@@ -31,6 +31,6 @@ export interface TemplateHost {
   assetUrl(value: string): string;
   getPreference(key: TemplatePreferenceKey): Promise<string | null>;
   setPreference(key: TemplatePreferenceKey, value: string): Promise<void>;
-  dispose(): void;
+  dispose(): Promise<void>;
 }
 

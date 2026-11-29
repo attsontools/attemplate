@@ -5,6 +5,27 @@ import { createPluginHost } from '../src/frontend/pluginHost';
 const capabilities = ['host.theme.read', 'host.template.project'];
 
 describe('plugin template host', () => {
+  it('applies the handshake theme and later Host theme changes', async () => {
+    const themes: string[] = [];
+    let notifyTheme: ((theme: 'dark' | 'light') => void) | undefined;
+    const host = createPluginHost(async () => ({
+      handshake: async () => ({ theme: 'light' as const, capabilities }),
+      call: async () => ({}),
+      onThemeChange(listener) {
+        notifyTheme = listener;
+        return () => { notifyTheme = undefined; };
+      },
+      close() {}
+    }), { applyTheme: (theme) => themes.push(theme) });
+
+    await host.ready();
+    notifyTheme?.('dark');
+
+    expect(themes).toEqual(['light', 'dark']);
+    host.dispose();
+    expect(notifyTheme).toBeUndefined();
+  });
+
   it('routes template requests and one-use picker tokens through Host API 2.x', async () => {
     const calls: Array<[string, unknown]> = [];
     let closed = false;

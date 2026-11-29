@@ -57,8 +57,8 @@ export function createStandaloneHost(
     async setPreference(key, value) {
       await request('template.settings.update', { key, value });
     },
-    dispose() {
-      void dependencies.invoke('template_service_disconnect');
+    async dispose() {
+      await dependencies.invoke('template_service_disconnect').catch(() => undefined);
     }
   };
 }

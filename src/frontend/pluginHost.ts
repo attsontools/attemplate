@@ -11,13 +11,18 @@ const REQUIRED_CAPABILITIES = ['host.theme.read', 'host.template.project'] as co
 interface PluginConnection {
   handshake(): Promise<{ theme: 'dark' | 'light'; capabilities: string[] }>;
   call(method: string, params?: unknown): Promise<unknown>;
+  onThemeChange?(listener: (theme: 'dark' | 'light') => void): () => void;
   close(): void;
 }
 
 type ConnectPlugin = (appId: string) => Promise<PluginConnection>;
 
-export function createPluginHost(connect: ConnectPlugin): TemplateHost {
+export function createPluginHost(
+  connect: ConnectPlugin,
+  dependencies: { applyTheme(theme: 'dark' | 'light'): void } = { applyTheme() {} }
+): TemplateHost {
   let connection: PluginConnection | null = null;
+  let removeThemeListener: (() => void) | null = null;
 
   function requireConnection() {
     if (!connection) throw new Error('TEMPLATE_SERVICE_NOT_CONNECTED');
@@ -30,6 +35,8 @@ export function createPluginHost(connect: ConnectPlugin): TemplateHost {
 
   return {
     async ready() {
+      removeThemeListener?.();
+      removeThemeListener = null;
       connection?.close();
       connection = await connect(APP_ID);
       const handshake = await connection.handshake();
@@ -41,6 +48,8 @@ export function createPluginHost(connect: ConnectPlugin): TemplateHost {
         connection = null;
         throw new Error(`HOST_PERMISSION_DENIED: ${missing}`);
       }
+      dependencies.applyTheme(handshake.theme);
+      removeThemeListener = connection.onThemeChange?.(dependencies.applyTheme) ?? null;
     },
     request,
     async pickFiles(kind, multiple) {
@@ -74,7 +83,9 @@ export function createPluginHost(connect: ConnectPlugin): TemplateHost {
       const result = asRecord(await request('template.settings.update', { key, value }));
       if (result.updated !== true) throw invalidResponse();
     },
-    dispose() {
+    async dispose() {
+      removeThemeListener?.();
+      removeThemeListener = null;
       connection?.close();
       connection = null;
     }
