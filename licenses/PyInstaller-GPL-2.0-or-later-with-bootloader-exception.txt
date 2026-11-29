@@ -1,0 +1,9 @@
+PyInstaller is distributed under the GNU General Public License version 2 or,
+at your option, any later version, with an exception that permits distributing
+the PyInstaller bootloader as part of a compiled executable without requiring
+the resulting executable to be licensed under the GPL.
+
+The exception applies only to the bootloader and does not remove GPL
+requirements from modifications to PyInstaller itself. The complete license
+and exception are available from the PyInstaller 6.16.0 source distribution:
+https://github.com/pyinstaller/pyinstaller/blob/v6.16.0/COPYING.txt
