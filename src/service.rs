@@ -14,6 +14,7 @@ use crate::{
     models::{BatchRunMode, BatchTaskInput, BatchVariantInput, TemplateProject},
     render::run_batch_tasks,
     storage::EcommerceStore,
+    takeover::{TemplateDataLease, TemplateDataOwner},
 };
 
 const MAX_REGISTERED_SOURCES: usize = 500;
@@ -50,13 +51,16 @@ struct Registries {
 
 pub struct TemplateService {
     store: EcommerceStore,
+    _data_lease: TemplateDataLease,
     registries: Mutex<Registries>,
 }
 
 impl TemplateService {
     pub fn new(root: PathBuf) -> Result<Self, ServiceError> {
+        let data_lease = TemplateDataOwner::claim(&root)?;
         Ok(Self {
-            store: EcommerceStore::new(root).map_err(operation_failed)?,
+            store: data_lease.store().clone(),
+            _data_lease: data_lease,
             registries: Mutex::new(Registries::default()),
         })
     }
