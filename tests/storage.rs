@@ -1,6 +1,7 @@
 use std::fs;
 
 use attemplate::{models::*, storage::EcommerceStore};
+use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
 
 fn sample_project() -> TemplateProject {
     TemplateProject {
@@ -80,4 +81,26 @@ fn saves_lists_and_loads_templates() {
     assert_eq!(loaded_text.shadow_offset_y, Some(3.0));
 
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn persists_embedded_project_assets_for_rendering() {
+    let root = tempfile::tempdir().unwrap();
+    let store = EcommerceStore::new(root.path().to_path_buf()).unwrap();
+    let bytes = b"embedded image bytes";
+    let mut project = sample_project();
+    project.assets.push(TemplateAsset {
+        id: "asset-embedded".to_string(),
+        name: "Embedded.png".to_string(),
+        data_url: format!("data:image/png;base64,{}", BASE64_STANDARD.encode(bytes)),
+        source_layer_id: Some("layer-image".to_string()),
+        mime_type: "image/png".to_string(),
+        width: 10,
+        height: 20,
+        created_at: "2026-11-30T00:00:00Z".to_string(),
+    });
+
+    store.save_template(project).unwrap();
+
+    assert_eq!(store.load_asset_bytes("asset-embedded").unwrap(), bytes);
 }

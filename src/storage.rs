@@ -245,9 +245,55 @@ impl EcommerceStore {
             .map_err(|error| format!("创建模板素材目录失败：{error}"))?;
         let json =
             serde_json::to_string(&project).map_err(|error| format!("序列化模板失败：{error}"))?;
-        let connection = Connection::open(&self.db_path)
+        let mut connection = Connection::open(&self.db_path)
             .map_err(|error| format!("打开模板数据库失败：{error}"))?;
-        connection
+        let transaction = connection
+            .transaction()
+            .map_err(|error| format!("开始保存模板失败：{error}"))?;
+        for asset in &project.assets {
+            if asset.data_url.is_empty() {
+                continue;
+            }
+            let (data_mime_type, data_base64) = parse_data_url(&asset.data_url)?;
+            BASE64_STANDARD
+                .decode(data_base64.as_bytes())
+                .map_err(|error| format!("模板素材数据无效 {}：{error}", asset.id))?;
+            let mime_type = if asset.mime_type.is_empty() {
+                data_mime_type
+            } else {
+                asset.mime_type.as_str()
+            };
+            let created_at = if asset.created_at.is_empty() {
+                chrono::Local::now().to_rfc3339()
+            } else {
+                asset.created_at.clone()
+            };
+            transaction
+                .execute(
+                    r#"
+                    INSERT INTO ecommerce_assets (
+                        id, name, mime_type, width, height, data_base64, created_at
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                    ON CONFLICT(id) DO UPDATE SET
+                        name = excluded.name,
+                        mime_type = excluded.mime_type,
+                        width = excluded.width,
+                        height = excluded.height,
+                        data_base64 = excluded.data_base64
+                    "#,
+                    params![
+                        asset.id,
+                        asset.name,
+                        mime_type,
+                        asset.width,
+                        asset.height,
+                        data_base64,
+                        created_at
+                    ],
+                )
+                .map_err(|error| format!("保存模板素材失败 {}：{error}", asset.id))?;
+        }
+        transaction
             .execute(
                 r#"
                 INSERT INTO ecommerce_templates (
@@ -274,6 +320,9 @@ impl EcommerceStore {
                 ],
             )
             .map_err(|error| format!("保存模板失败：{error}"))?;
+        transaction
+            .commit()
+            .map_err(|error| format!("提交模板失败：{error}"))?;
         Ok(project)
     }
 
@@ -404,4 +453,12 @@ fn guess_mime_type(name: &str) -> String {
     } else {
         "image/png".to_string()
     }
+}
+
+fn parse_data_url(value: &str) -> Result<(&str, &str), String> {
+    value
+        .strip_prefix("data:")
+        .and_then(|value| value.split_once(";base64,"))
+        .filter(|(mime_type, data)| !mime_type.is_empty() && !data.is_empty())
+        .ok_or_else(|| "模板素材 data URL 无效".to_string())
 }

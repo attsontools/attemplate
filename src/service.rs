@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use crate::{
     models::{BatchRunMode, BatchTaskInput, BatchVariantInput, TemplateProject},
+    psd_bridge::import_psd,
     render::run_batch_tasks,
     storage::EcommerceStore,
     takeover::{TemplateDataLease, TemplateDataOwner},
@@ -85,10 +86,14 @@ impl TemplateService {
                 self.store.delete_template(&params.id)?;
                 Ok(Value::Null)
             }
-            "template.psd.import" => Err(ServiceError::new(
-                "TEMPLATE_PSD_BRIDGE_UNAVAILABLE",
-                "PSD bridge is not available",
-            )),
+            "template.psd.import" => {
+                let params: SourcePathParams = decode(params)?;
+                let import_directory =
+                    tempfile::tempdir_in(self.store.root_dir()).map_err(operation_failed)?;
+                let project = import_psd(Path::new(&params.source_path), import_directory.path())
+                    .map_err(operation_failed)?;
+                serialize(self.store.save_template(project)?)
+            }
             "template.assets.import" => {
                 let params: SourcePathParams = decode(params)?;
                 let path = PathBuf::from(params.source_path);
