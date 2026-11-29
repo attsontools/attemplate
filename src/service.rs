@@ -25,6 +25,7 @@ const MAX_REGISTERED_OUTPUTS: usize = 500;
 pub struct ServiceError {
     pub code: String,
     pub message: String,
+    pub retryable: bool,
 }
 
 impl ServiceError {
@@ -32,6 +33,7 @@ impl ServiceError {
         Self {
             code: code.into(),
             message: message.into(),
+            retryable: false,
         }
     }
 }

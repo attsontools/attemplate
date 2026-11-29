@@ -1,6 +1,32 @@
+mod client;
+mod endpoint;
 pub mod models;
+mod protocol;
 pub mod psd_bridge;
 pub mod render;
+mod server;
 pub mod service;
+mod service_cli;
+pub mod standalone_data;
+pub mod standalone_params;
+mod standalone_service;
 pub mod storage;
+mod supervisor;
 pub mod takeover;
+
+pub use client::{ServiceClient, ServiceClientError};
+pub use endpoint::{read_endpoint, write_endpoint, Endpoint};
+pub use protocol::{
+    negotiate, ErrorEnvelope, HandshakeRequest, ServiceCapabilities, ServiceHandshake,
+    ServiceHandshakeResponse, ServiceReply, ServiceRequest, APP_ID, DATA_API, HOST_API,
+    SERVICE_API,
+};
+pub use server::ServiceServer;
+pub use service::{ServiceError, TemplateService};
+pub use service_cli::{parse_service_args, ServiceRunOptions};
+pub use standalone_data::{resolve_shared_data_directory, DataDirectoryEnvironment};
+pub use standalone_service::StandaloneService;
+pub use supervisor::{
+    CommandServiceLauncher, ServiceLaunchSpec, ServiceLauncher, ServiceProcess, ServiceSupervisor,
+    ServiceSupervisorError,
+};
