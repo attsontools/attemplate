@@ -19,6 +19,7 @@ const name = `psd-bridge-${target}`;
 const binariesDir = resolve('src-tauri/binaries');
 const output = resolve(binariesDir, `${name}${isWindows ? '.exe' : ''}`);
 const injected = process.env.ATTEMPLATE_PSD_BRIDGE_PATH;
+const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 
 mkdirSync(binariesDir, { recursive: true });
 rmSync(output, { force: true });
@@ -30,7 +31,6 @@ if (injected) {
     console.error(`PyInstaller cannot cross-compile from ${process.arch} to ${targetArch}; use a native runner`);
     process.exit(1);
   }
-  const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
   const workDir = resolve('target/pyinstaller', target);
   const script = resolve('python/psd_template_bridge.py');
   mkdirSync(workDir, { recursive: true });
@@ -76,3 +76,6 @@ if (smoke.status !== 0) {
   process.exit(smoke.status || 1);
 }
 console.log(`PSD bridge ready: ${output}`);
+const imported = spawnSync(python, ['python/verify_psd_bridge.py', output], { stdio: 'inherit' });
+if (imported.error) throw imported.error;
+if (imported.status !== 0) process.exit(imported.status || 1);

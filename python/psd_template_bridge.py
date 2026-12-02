@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from psd_tools import PSDImage
-from psd_tools.constants import Tag
+from psd_tools.constants import ColorMode, Tag
 
 BINDING_RE = re.compile(r"\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}")
 SUGGESTED_BINDINGS = {
@@ -320,7 +320,7 @@ def layer_to_template(layer, asset_dir):
 
 def import_psd(psd_path, output_dir):
     psd = PSDImage.open(psd_path)
-    if str(psd.color_mode).split(".")[-1] != "RGB" or psd.depth != 8:
+    if psd.color_mode != ColorMode.RGB or psd.depth != 8:
         raise ValueError("当前只支持 RGB / 8-bit PSD")
 
     template_id = f"tpl-{uuid.uuid4().hex}"

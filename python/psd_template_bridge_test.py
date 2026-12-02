@@ -1,12 +1,18 @@
 import unittest
 import sys
 import types
+import tempfile
+from enum import IntEnum
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent))
 try:
     from psd_tools.constants import Tag
 except ModuleNotFoundError:
+    class ColorMode(IntEnum):
+        RGB = 3
+
     class Tag:
         VECTOR_ORIGINATION_DATA = object()
         SOLID_COLOR_SHEET_SETTING = object()
@@ -14,13 +20,14 @@ except ModuleNotFoundError:
         VECTOR_STROKE_DATA = object()
 
     psd_tools = types.ModuleType("psd_tools")
-    psd_tools.PSDImage = object
+    psd_tools.PSDImage = type("PSDImage", (), {})
     constants = types.ModuleType("psd_tools.constants")
     constants.Tag = Tag
+    constants.ColorMode = ColorMode
     sys.modules["psd_tools"] = psd_tools
     sys.modules["psd_tools.constants"] = constants
 
-from psd_template_bridge import first_text_style, shape_layer_data
+from psd_template_bridge import first_text_style, shape_layer_data, import_psd
 
 
 class BBox:
@@ -92,6 +99,31 @@ class ShapeLayer:
 
 
 class PsdTemplateBridgeTest(unittest.TestCase):
+    def test_imports_rgb_when_int_enum_uses_numeric_string_representation(self):
+        class NumericColorMode(IntEnum):
+            RGB = 3
+
+            def __str__(self):
+                return str(self.value)
+
+        class FixturePsd:
+            color_mode = NumericColorMode.RGB
+            depth = 8
+            width = 101
+            height = 55
+
+            def __iter__(self):
+                return iter([])
+
+            def composite(self):
+                return types.SimpleNamespace(save=lambda path: path.write_bytes(b"fixture preview"))
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("psd_template_bridge.PSDImage.open", return_value=FixturePsd(), create=True):
+                project = import_psd("controlled.psd", Path(directory))
+            self.assertEqual((project["canvasWidth"], project["canvasHeight"]), (101, 55))
+            self.assertTrue(Path(project["previewPath"]).is_file())
+
     def test_converts_photoshop_tracking_to_letter_spacing_pixels(self):
         style = first_text_style(TextLayer())
 
