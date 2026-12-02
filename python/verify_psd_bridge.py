@@ -23,12 +23,14 @@ def verify(executable):
         psd.save(source)
         result = subprocess.run(
             [str(executable), "--psd", str(source), "--output-dir", str(root / "outputs")],
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
             encoding="utf-8",
             timeout=60,
         )
+        if result.returncode:
+            raise RuntimeError(f"PSD bridge failed: {result.stderr.strip()}")
         project = json.loads(result.stdout)
         assert (project["canvasWidth"], project["canvasHeight"]) == (101, 55)
         assert len(project["layers"]) == 1
