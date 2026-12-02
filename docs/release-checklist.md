@@ -12,7 +12,7 @@ The user authorized the production repository, Publisher setup, release tags, Ca
 
 ## Release acceptance
 
-Intended baseline is `v0.1.0-alpha.7` (Actions run `46915842707`); intended candidate is `v0.1.0-alpha.8` (run `46915842546`). Both tags identify source `2b6aaa4`. Their five-target release workflows are running; these versions are not yet accepted production replacements.
+Accepted baseline is `v0.1.0-alpha.7` (Actions run `46915842707`); accepted candidate is `v0.1.0-alpha.8` (run `46915842546`, attempt 2). Both tags identify source `2b6aaa4`. Both five-target releases succeeded with exactly ten nonempty assets. The candidate macOS arm64 job initially could not acquire a hosted runner; retrying that job succeeded while preserving the four completed builds and the original tag.
 
 Earlier alpha.1/alpha.2 packages built successfully but failed real packaged PSD import. They remain off Catalog. Alpha.3/alpha.4 failed the stronger native PSD smoke and are preserved. Alpha.5/alpha.6 passed all five builds but actual production acceptance exposed an image-variant DTO mismatch: the editor sends `sourceId`, while the service enum expected `source_id`. A generated-image regression now validates the actual rendered pixels and passed after correcting the variant field mapping. Baseline Catalog PR137 was closed unmerged. Failed or rejected versions are never reused.
 
@@ -30,16 +30,20 @@ At the release source on 2026-12-02:
 - Rust: 30 tests passed, including the image-batch and PSD-budget regressions.
 - Python bridge: 4 regression tests passed.
 - Rust formatting passed.
-- Alpha.5/alpha.6 passed frontend tests/build, plugin build, service/desktop Rust tests and all five native builds. Alpha.7/alpha.8 add the image-variant field fix and a method-specific standalone PSD budget. Their complete release checks are running.
+- Alpha.5/alpha.6 passed frontend tests/build, plugin build, service/desktop Rust tests and all five native builds. Alpha.7/alpha.8 add the image-variant field fix and a method-specific standalone PSD budget. Both versions passed their complete release checks.
 
 `tests/standalone_data.rs` checks shared fresh app-directory resolution on all supported platform families. `tests/data_owner.rs` checks fresh project persistence, exclusive owner rejection/release and unchanged controlled legacy sentinels. Supervisor/transport tests check competing launches, stale endpoints and authenticated requests. Fixtures use temporary generated files; no real historical data is read or migrated.
 
-## Pending production gates
+## Executed production acceptance
 
-- Successful baseline and candidate five-target releases with exactly ten nonempty assets each.
-- Baseline and candidate publication through the signed official Catalog, preserving all existing applications.
-- Host production package tests for actual PSD import, project editing/persistence, explicit asset import/save/list/delete, source registration, batch rendering and selected export with pixel validation.
-- Exact signed-Catalog candidate matching plus install/start/disable/re-enable/upgrade/failed-launch rollback/retry/uninstall/reinstall with retained fresh data.
-- Final pure-shell Host integration and signed five-platform Host release.
+- Both baseline and candidate releases contain exactly five installers and five signed `.atpkg` packages.
+- Official Catalog PR138/139 were merged as sequences 39/40. Root remains sequence 15, all twelve other applications are unchanged, and all five artifacts match each immutable Release URL, size and SHA-256.
+- Host verification of the downloaded macOS arm64 packages passed release digest/size, delegated Publisher signatures and all payload hashes.
+- The official alpha.7 functional test passed generated PSD import, project editing/save/load/rename/delete, asset import/save/list/delete, source registration, two rendered image variants and selected export. The selected export is 101x55 and its center pixel is blue. A second client and a service restart see the persisted project/assets. Public results do not expose fixture paths.
+- The exact signed-Catalog alpha.8 candidate passed install/start/disable/re-enable/upgrade, deliberate installed-executable corruption rejection, rollback, retry, launch confirmation, uninstall retaining data and reinstall. Project/settings and asset dimensions/pixels remain correct across transitions. Controlled legacy sentinels remain unchanged; no takeover marker is created.
 
-Host verification is tracked in `attsontools/attool/docs/testing/platform-shell-closeout.md`. Interactive browser acceptance is unavailable while the browser remains unpaired; the protocol and package tests do not claim GUI acceptance or platform device testing.
+The standalone functional source tests and all-five-target native PSD import smoke supplement these packaged Host tests; they do not replace GUI acceptance.
+
+## Remaining integration
+
+Final pure-shell Host integration and a signed five-platform Host release remain pending. Host verification is tracked in `attsontools/attool/docs/testing/platform-shell-closeout.md`. Interactive browser acceptance is unavailable while the browser remains unpaired; the protocol and package tests do not claim GUI acceptance or platform device testing. No real historical user data was inspected or migrated.
