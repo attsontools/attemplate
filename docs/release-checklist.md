@@ -44,6 +44,6 @@ At the release source on 2026-12-02:
 
 The standalone functional source tests and all-five-target native PSD import smoke supplement these packaged Host tests; they do not replace GUI acceptance.
 
-## Remaining integration
+## Released Host integration
 
-Final pure-shell Host integration and a signed five-platform Host release remain pending. Host verification is tracked in `attsontools/attool/docs/testing/platform-shell-closeout.md`. Interactive browser acceptance is unavailable while the browser remains unpaired; the protocol and package tests do not claim GUI acceptance or platform device testing. No real historical user data was inspected or migrated.
+Pure-shell Host integration is released in [AT Tool v0.8.64](https://github.com/attsontools/attool/releases/tag/v0.8.64). All five build targets and the publish job passed. The twelve release assets, updater signature, ten downloaded file hashes and all five updater archive inventories were verified against the installed updater trust key; each Host embeds the production Catalog root and trusted updater key. Host verification is tracked in `attsontools/attool/docs/testing/platform-shell-closeout.md`. Interactive browser acceptance is unavailable while the browser remains unpaired; the protocol and package tests do not claim GUI acceptance or platform device testing. No real historical user data was inspected or migrated.
