@@ -411,10 +411,8 @@ fn draw_text_layer(canvas: &mut RgbaImage, layer: &TemplateLayer, row: &BatchRow
     let Some(text_data) = &layer.text else {
         return;
     };
-    let Some(font) = load_font(&text_data.font_family)
-        .or_else(|| load_font("PingFang SC"))
-        .or_else(default_font)
-    else {
+    draw_text_background(canvas, layer, text_data);
+    let Some(font) = load_font(&text_data.font_family) else {
         return;
     };
     let text = layer
@@ -424,7 +422,6 @@ fn draw_text_layer(canvas: &mut RgbaImage, layer: &TemplateLayer, row: &BatchRow
         .filter(|value| !value.trim().is_empty())
         .cloned()
         .unwrap_or_else(|| text_data.text.clone());
-    draw_text_background(canvas, layer, text_data);
     let fill = with_layer_alpha(parse_hex(&text_data.color), layer.opacity);
     let scale = PxScale::from(text_data.font_size.max(1.0));
     let vertical = matches!(text_data.orientation, Some(TextOrientation::Vertical));
@@ -524,33 +521,32 @@ fn draw_text_run(
 fn load_font(preferred_family: &str) -> Option<FontArc> {
     let mut db = fontdb::Database::new();
     db.load_system_fonts();
-    let query = fontdb::Query {
-        families: &[fontdb::Family::Name(preferred_family)],
-        ..fontdb::Query::default()
-    };
-    let id = db.query(&query)?;
-    let face = db.face(id)?;
-    let bytes = match &face.source {
-        fontdb::Source::File(path) => std::fs::read(path).ok()?,
-        fontdb::Source::Binary(data) => data.as_ref().as_ref().to_vec(),
-        fontdb::Source::SharedFile(path, _) => std::fs::read(path).ok()?,
-    };
-    FontArc::try_from_vec(bytes).ok()
-}
-
-fn default_font() -> Option<FontArc> {
-    for family in [
-        "PingFang SC",
-        "Heiti SC",
-        "Arial Unicode MS",
-        "Noto Sans CJK SC",
-        "Microsoft YaHei",
-    ] {
-        if let Some(font) = load_font(family) {
-            return Some(font);
-        }
-    }
-    None
+    let families = [
+        fontdb::Family::Name(preferred_family),
+        fontdb::Family::Name("PingFang SC"),
+        fontdb::Family::Name("Microsoft YaHei"),
+        fontdb::Family::Name("Noto Sans CJK SC"),
+        fontdb::Family::Name("Arial"),
+        fontdb::Family::Name("DejaVu Sans"),
+        fontdb::Family::Name("Liberation Sans"),
+        fontdb::Family::SansSerif,
+    ];
+    let preferred = db.query(&fontdb::Query {
+        families: &families,
+        ..Default::default()
+    });
+    let font = preferred
+        .into_iter()
+        .chain(db.faces().map(|face| face.id))
+        .find_map(|id| {
+            db.with_face_data(id, |bytes, index| {
+                ab_glyph::FontVec::try_from_vec_and_index(bytes.to_vec(), index)
+                    .ok()
+                    .map(FontArc::new)
+            })
+            .flatten()
+        });
+    font
 }
 
 fn flatten_layers(layers: &[TemplateLayer]) -> Vec<&TemplateLayer> {
@@ -604,4 +600,12 @@ fn make_export_file_name(
             safe
         }
     )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn unavailable_project_font_falls_back_to_a_system_font() {
+        assert!(super::load_font("AT.Template nonexistent font family").is_some());
+    }
 }
