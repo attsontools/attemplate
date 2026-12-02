@@ -1,4 +1,5 @@
 mod client;
+pub mod data_owner;
 mod endpoint;
 pub mod models;
 mod protocol;
@@ -12,7 +13,6 @@ pub mod standalone_params;
 mod standalone_service;
 pub mod storage;
 mod supervisor;
-pub mod takeover;
 
 pub use client::{ServiceClient, ServiceClientError};
 pub use endpoint::{read_endpoint, write_endpoint, Endpoint};

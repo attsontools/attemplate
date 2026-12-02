@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use attemplate::standalone_data::{resolve_shared_data_directory, DataDirectoryEnvironment};
 
 #[test]
-fn standalone_uses_the_legacy_at_tool_template_directory_on_every_platform() {
+fn standalone_and_plugin_share_a_fresh_application_directory_on_every_platform() {
     let cases = [
         (
             "macos",
@@ -12,7 +12,7 @@ fn standalone_uses_the_legacy_at_tool_template_directory_on_every_platform() {
                 app_data: None,
                 xdg_data: None,
             },
-            PathBuf::from("/Users/alice/Library/Application Support/com.attson.attool/ecommerce"),
+            PathBuf::from("/Users/alice/Library/Application Support/com.attson.attool/native-services/com.attson.template"),
         ),
         (
             "windows",
@@ -23,7 +23,7 @@ fn standalone_uses_the_legacy_at_tool_template_directory_on_every_platform() {
             },
             PathBuf::from(r"C:\Users\alice\AppData\Roaming")
                 .join("com.attson.attool")
-                .join("ecommerce"),
+                .join("native-services").join("com.attson.template"),
         ),
         (
             "linux",
@@ -32,7 +32,7 @@ fn standalone_uses_the_legacy_at_tool_template_directory_on_every_platform() {
                 app_data: None,
                 xdg_data: Some(PathBuf::from("/var/lib/alice")),
             },
-            PathBuf::from("/var/lib/alice/com.attson.attool/ecommerce"),
+            PathBuf::from("/var/lib/alice/com.attson.attool/native-services/com.attson.template"),
         ),
         (
             "linux",
@@ -41,7 +41,7 @@ fn standalone_uses_the_legacy_at_tool_template_directory_on_every_platform() {
                 app_data: None,
                 xdg_data: None,
             },
-            PathBuf::from("/home/alice/.local/share/com.attson.attool/ecommerce"),
+            PathBuf::from("/home/alice/.local/share/com.attson.attool/native-services/com.attson.template"),
         ),
     ];
 
@@ -49,7 +49,7 @@ fn standalone_uses_the_legacy_at_tool_template_directory_on_every_platform() {
         let resolved = resolve_shared_data_directory(platform, &environment).unwrap();
         assert_eq!(resolved, expected);
         assert!(!resolved.starts_with(Path::new("com.attson.template")));
-        assert!(!resolved.to_string_lossy().contains("com.attson.template"));
+        assert!(!resolved.to_string_lossy().ends_with("ecommerce"));
     }
 }
 

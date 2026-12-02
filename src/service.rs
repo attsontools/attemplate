@@ -11,11 +11,11 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::{
+    data_owner::{TemplateDataLease, TemplateDataOwner},
     models::{BatchRunMode, BatchTaskInput, BatchVariantInput, TemplateProject},
     psd_bridge::import_psd,
     render::run_batch_tasks,
     storage::EcommerceStore,
-    takeover::{TemplateDataLease, TemplateDataOwner},
 };
 
 const MAX_REGISTERED_SOURCES: usize = 500;

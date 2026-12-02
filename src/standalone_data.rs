@@ -28,12 +28,15 @@ pub fn resolve_shared_data_directory(
         _ => None,
     }
     .ok_or_else(data_directory_unavailable)?;
-    Ok(root.join("com.attson.attool").join("ecommerce"))
+    Ok(root
+        .join("com.attson.attool")
+        .join("native-services")
+        .join("com.attson.template"))
 }
 
 fn data_directory_unavailable() -> ServiceError {
     ServiceError::new(
         "TEMPLATE_DATA_DIRECTORY_UNAVAILABLE",
-        "cannot resolve the shared AT Tool template data directory",
+        "cannot resolve the shared Template application data directory",
     )
 }

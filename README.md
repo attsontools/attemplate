@@ -11,7 +11,7 @@ pnpm build
 SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk cargo test
 ```
 
-The native service permanently owns AT Tool's existing `ecommerce` data directory. The PSD bridge is resolved only beside `attemplate-service` and is bundled in both standalone installers and signed `.atpkg` packages.
+The native service uses a fresh application directory at `com.attson.attool/native-services/com.attson.template` under the platform data root, shared by standalone and plugin modes. Historical AT Tool `ecommerce` data is never opened or migrated. The PSD bridge is resolved only beside `attemplate-service` and is bundled in both standalone installers and signed `.atpkg` packages.
 
 ## Release
 

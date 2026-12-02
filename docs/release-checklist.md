@@ -76,12 +76,12 @@ The current workflow does not publish top-level `SHA256SUMS` or detached checksu
 - [ ] Disable and re-enable the application; confirm the entry and service lifecycle follow state without restoring a built-in Template.
 - [ ] Uninstall and reinstall the application; confirm data is preserved by default and the reinstalled service reuses it.
 
-## Permanent Data Takeover
+## Fresh Application Data
 
-- [ ] Start with a representative legacy `${app_data_dir}/ecommerce` containing valid SQLite data, project JSON, and referenced assets.
-- [ ] Verify takeover creates the expected backup before ownership changes.
-- [ ] Verify the service writes the permanent `owned` marker only after database integrity, project JSON, references, and owner-lock checks pass.
-- [ ] Verify corrupt data or a missing Host capability fails closed without changing the legacy data or writing `owned`.
+- [ ] Use a fresh isolated `${app_data_dir}/native-services/com.attson.template` directory; verify standalone and plugin resolve the same directory.
+- [ ] Verify the legacy `${app_data_dir}/ecommerce` fixture remains untouched and no takeover marker or backup is created.
+- [ ] Verify new projects persist across service restarts without a takeover capability, marker, or migration.
+- [ ] Verify a second process cannot claim the store while its exclusive lease is held, and can reopen it after the first process closes.
 - [ ] Verify a second service owner is rejected while the first lease is alive.
 - [ ] After ownership is established, disable, uninstall, reinstall, and temporarily break the service; confirm AT Tool never reopens the Template database or restores hidden commands.
 
@@ -89,7 +89,7 @@ The current workflow does not publish top-level `SHA256SUMS` or detached checksu
 
 - [ ] Re-run the independent application and AT Tool verification matrices against the exact release commits.
 - [ ] Confirm the AT Tool package contains no Template UI, commands, SQLite owner, renderer, PSD bridge, or Template build/update artifact.
-- [ ] Archive lifecycle evidence, release URLs, Catalog version, Publisher key ID, takeover backup path, marker contents, and tested platform matrix.
-- [ ] Obtain explicit approval before merging `refactor/remove-all-builtins` into `main`.
+- [ ] Archive lifecycle evidence, release URLs, Catalog version, Publisher key ID, fresh data path, exclusive lease results, and tested platform matrix.
+- [x] User authorized production publication and Host retirement in this session; proceed after verification.
 
 Only after every unchecked item above is complete may Template be described as production-complete.
