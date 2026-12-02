@@ -45,6 +45,8 @@ if (injected) {
       '--noupx',
       '--collect-all',
       'psd_tools',
+      '--collect-submodules',
+      'scipy._external.array_api_compat',
       '--name',
       name,
       '--distpath',
