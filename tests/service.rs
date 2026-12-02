@@ -275,3 +275,56 @@ fn assert_no_path(value: &Value, forbidden_root: &str) {
         "response exposed a file URL: {encoded}"
     );
 }
+
+#[tokio::test]
+async fn image_batch_accepts_the_frontend_source_id_and_renders_the_registered_pixels() {
+    use base64::Engine;
+    let root = tempfile::tempdir().unwrap();
+    let service = TemplateService::new(root.path().join("fresh-template")).unwrap();
+    let input = root.path().join("variant.png");
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([255, 0, 0, 255]))
+        .save(&input)
+        .unwrap();
+    let asset = service
+        .request("template.assets.import", json!({"sourcePath":input}))
+        .await
+        .unwrap();
+    let mut project = serde_json::to_value(sample_project("image-batch")).unwrap();
+    project["layers"][0]["type"] = json!("image");
+    project["layers"][0]["text"] = Value::Null;
+    project["layers"][0]["image"] =
+        json!({"assetId":asset["id"],"fit":"stretch","replaceable":true});
+    project["assets"] = json!([asset]);
+    service
+        .request("template.templates.save", json!({"project":project}))
+        .await
+        .unwrap();
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 0, 255, 255]))
+        .save(&input)
+        .unwrap();
+    let registered = service
+        .request(
+            "template.batch.sources.register",
+            json!({"sourcePaths":[input]}),
+        )
+        .await
+        .unwrap();
+    let outputs = service.request("template.batch.run",json!({
+        "templateId":"image-batch","mode":"parallel",
+        "tasks":[{"layerId":"title","variants":[{"kind":"image","sourceId":registered["sources"][0]["id"]}]}]
+    })).await.unwrap();
+    assert_eq!(outputs.as_array().unwrap().len(), 1);
+    assert_no_path(&outputs, root.path().to_str().unwrap());
+    let encoded = outputs[0]["previewUrl"]
+        .as_str()
+        .unwrap()
+        .split_once(',')
+        .unwrap()
+        .1;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .unwrap();
+    let rendered = image::load_from_memory(&bytes).unwrap().to_rgba8();
+    assert_eq!(rendered.dimensions(), (64, 64));
+    assert_eq!(rendered.get_pixel(20, 15).0, [0, 0, 255, 255]);
+}

@@ -326,8 +326,13 @@ struct ServiceBatchTask {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum ServiceBatchVariant {
-    Image { source_id: String },
-    Text { value: String },
+    #[serde(rename_all = "camelCase")]
+    Image {
+        source_id: String,
+    },
+    Text {
+        value: String,
+    },
 }
 
 #[derive(Deserialize)]
