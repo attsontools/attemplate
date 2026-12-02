@@ -45,8 +45,12 @@ impl std::error::Error for ServiceClientError {}
 
 type PendingResult = Result<Value, ServiceClientError>;
 
-fn service_request_timeout() -> Duration {
-    Duration::from_secs(35)
+fn service_request_timeout(method: &str) -> Duration {
+    if method == "template.psd.import" {
+        Duration::from_secs(110)
+    } else {
+        Duration::from_secs(35)
+    }
 }
 
 #[derive(Default)]
@@ -139,10 +143,12 @@ impl ServiceClient {
         method: impl Into<String>,
         params: Value,
     ) -> Result<Value, ServiceClientError> {
+        let method = method.into();
+        let request_budget = service_request_timeout(&method);
         let request_id = Uuid::new_v4().to_string();
         let request = ServiceRequest::Request {
             request_id: request_id.clone(),
-            method: method.into(),
+            method,
             params,
         };
         let (sender, receiver) = oneshot::channel();
@@ -161,7 +167,7 @@ impl ServiceClient {
                 .remove(&request_id);
             return Err(error);
         }
-        match timeout(service_request_timeout(), receiver).await {
+        match timeout(request_budget, receiver).await {
             Ok(Ok(result)) => result,
             Ok(Err(_)) => Err(disconnected()),
             Err(_) => {
@@ -276,6 +282,16 @@ mod tests {
 
     #[test]
     fn request_timeout_leaves_room_for_platform_timeout_responses() {
-        assert_eq!(service_request_timeout(), Duration::from_secs(35));
+        assert_eq!(
+            service_request_timeout("template.templates.list"),
+            Duration::from_secs(35)
+        );
+    }
+
+    #[test]
+    fn psd_import_allows_packaged_bridge_startup_within_the_frontend_deadline() {
+        let budget = service_request_timeout("template.psd.import");
+        assert!(budget >= Duration::from_secs(60));
+        assert!(budget < Duration::from_secs(120));
     }
 }
